@@ -9,7 +9,7 @@ CA_CERT="$CA_DIR/ca-certificate.pem"
 
 CLIENT_NAME="client-$(date +%Y%m%d-%H%M%S)"
 CERT_VALIDITY_DAYS=365
-SIGNING_HELPER_VERSION="1.4.0"
+SIGNING_HELPER_VERSION="1.8.6"
 TRUST_ANCHOR_ARN=""
 PROFILE_ARN=""
 ROLE_ARN=""
@@ -34,7 +34,7 @@ usage() {
     echo "Optional:"
     echo "  --client-name        Certificate CN (default: client-YYYYMMDD-HHMMSS)"
     echo "  --cert-validity      Validity in days, 1-3650 (default: 365)"
-    echo "  --helper-version     aws_signing_helper version (default: 1.4.0)"
+    echo "  --helper-version     aws_signing_helper version (default: 1.8.6)"
     exit 1
 }
 
@@ -89,7 +89,7 @@ openssl x509 -req \
     -out "$OUT_DIR/${CLIENT_NAME}-certificate.pem" \
     -days "$CERT_VALIDITY_DAYS" \
     -sha256 \
-    -extfile <(printf "extendedKeyUsage=clientAuth\nbasicConstraints=CA:FALSE")
+    -extfile <(printf "keyUsage=critical,digitalSignature\nextendedKeyUsage=clientAuth\nbasicConstraints=CA:FALSE")
 
 info "Downloading aws_signing_helper..."
 PLATFORM=$(uname -s)
@@ -97,12 +97,13 @@ ARCH=$(uname -m)
 
 case "$PLATFORM" in
     Linux)
-        [[ "$ARCH" == "x86_64" ]] || error "Unsupported Linux arch: $ARCH"
-        HELPER_URL="https://rolesanywhere.amazonaws.com/releases/${SIGNING_HELPER_VERSION}/X86_64/Linux/aws_signing_helper"
+        if   [[ "$ARCH" == "x86_64" ]]; then HELPER_URL="https://rolesanywhere.amazonaws.com/releases/${SIGNING_HELPER_VERSION}/X86_64/Linux/Amzn2023/aws_signing_helper"
+        elif [[ "$ARCH" == "aarch64"  ]]; then HELPER_URL="https://rolesanywhere.amazonaws.com/releases/${SIGNING_HELPER_VERSION}/Aarch64/Linux/Amzn2023/aws_signing_helper"
+        else error "Unsupported Linux arch: $ARCH"; fi
         ;;
     Darwin)
-        if   [[ "$ARCH" == "x86_64" ]]; then HELPER_URL="https://rolesanywhere.amazonaws.com/releases/${SIGNING_HELPER_VERSION}/X86_64/Darwin/aws_signing_helper"
-        elif [[ "$ARCH" == "arm64"  ]]; then HELPER_URL="https://rolesanywhere.amazonaws.com/releases/${SIGNING_HELPER_VERSION}/ARM64/Darwin/aws_signing_helper"
+        if   [[ "$ARCH" == "x86_64" ]]; then HELPER_URL="https://rolesanywhere.amazonaws.com/releases/${SIGNING_HELPER_VERSION}/X86_64/MacOS/Sonoma/aws_signing_helper"
+        elif [[ "$ARCH" == "arm64"  ]]; then HELPER_URL="https://rolesanywhere.amazonaws.com/releases/${SIGNING_HELPER_VERSION}/Aarch64/MacOS/Sonoma/aws_signing_helper"
         else error "Unsupported macOS arch: $ARCH"; fi
         ;;
     *) error "Unsupported platform: $PLATFORM" ;;
